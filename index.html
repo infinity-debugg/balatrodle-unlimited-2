@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balatrodle Unlimited</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0a1a;
+    --surface: #16102b;
+    --surface2: #1e1638;
+    --border: #2e2255;
+    --gold: #f5c842;
+    --gold2: #e0a820;
+    --red: #e84040;
+    --green: #4ec94e;
+    --blue: #5b9cf6;
+    --purple: #c87ef5;
+    --white: #f0eaff;
+    --muted: #7a6fa0;
+    --common: #8fa8c8;
+    --uncommon: #5be05b;
+    --rare: #e07a30;
+    --legendary: #df60df;
+    --correct: #4ec94e;
+    --wrong: #e84040;
+    --partial: #f5c842;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(90,40,160,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(40,80,180,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 80%, rgba(160,40,100,0.10) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 28px 0 18px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.6rem, 5vw, 2.8rem);
+    font-weight: 900;
+    background: linear-gradient(135deg, #f5c842 0%, #e0a820 40%, #c87ef5 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+    line-height: 1.1;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 1rem;
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #c87ef5, #5b9cf6);
+    color: #fff;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.6rem;
+    padding: 2px 10px;
+    border-radius: 20px;
+    margin-left: 8px;
+    vertical-align: middle;
+    letter-spacing: 1px;
+  }
+
+  .browse-btn {
+    background: transparent;
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    color: var(--gold);
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.65rem;
+    padding: 6px 14px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 10px;
+  }
+  .browse-btn:hover { background: rgba(245,200,66,0.12); transform: scale(1.03); }
+
+  /* Target card */
+  .target-section { text-align: center; margin-bottom: 20px; }
+
+  .joker-frame {
+    width: 120px;
+    height: 160px;
+    border-radius: 12px;
+    border: 3px solid var(--gold);
+    background: linear-gradient(160deg, #1e1638 0%, #0d0a1a 100%);
+    box-shadow: 0 0 30px rgba(245,200,66,0.3), 0 4px 24px rgba(0,0,0,0.7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: border-color 0.4s, box-shadow 0.4s;
+  }
+
+  .joker-frame img {
+    width: 90px;
+    height: 90px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.8));
+  }
+
+  .joker-frame.revealed-win {
+    border-color: var(--correct);
+    box-shadow: 0 0 30px rgba(78,201,78,0.5), 0 4px 24px rgba(0,0,0,0.7);
+  }
+  .joker-frame.revealed-lose {
+    border-color: var(--wrong);
+    box-shadow: 0 0 30px rgba(232,64,64,0.4), 0 4px 24px rgba(0,0,0,0.7);
+  }
+
+  .question-mark {
+    font-size: 4rem;
+    color: var(--gold);
+    opacity: 0.6;
+    font-family: 'Cinzel Decorative', serif;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50%       { opacity: 0.8; transform: scale(1.05); }
+  }
+
+  .guess-count {
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-top: 10px;
+    font-style: italic;
+  }
+  .guess-count span { color: var(--gold); font-weight: 600; }
+
+  /* Hint letter display */
+  .hint-display {
+    margin-top: 8px;
+    min-height: 26px;
+    letter-spacing: 5px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.85rem;
+  }
+
+  /* Banners */
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .giveup-banner {
+    display: none;
+    background: linear-gradient(135deg, rgba(232,64,64,0.18), rgba(245,200,66,0.07));
+    border: 2px solid var(--wrong);
+    border-radius: 12px;
+    padding: 16px 24px;
+    text-align: center;
+    margin-bottom: 20px;
+    animation: slideDown 0.4s ease;
+  }
+  .giveup-banner.show { display: block; }
+  .giveup-banner h2 { font-family: 'Cinzel Decorative', serif; color: var(--wrong); font-size: 1.3rem; margin-bottom: 6px; }
+  .giveup-banner p  { color: var(--white); font-size: 1rem; }
+
+  /* Search */
+  .search-section { margin-bottom: 20px; position: relative; }
+
+  .search-wrap {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 160px;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    color: var(--white);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.1rem;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--gold); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .btn {
+    border-radius: 10px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.62rem;
+    padding: 11px 12px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    border: 2px solid transparent;
+    transition: opacity 0.2s, transform 0.1s, background 0.2s;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .btn:hover:not(:disabled) { transform: scale(1.04); }
+  .btn:disabled { cursor: not-allowed; }
+
+  .btn-new {
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    color: #fff;
+  }
+  .btn-new:hover:not(:disabled) { opacity: 0.85; }
+
+  .btn-giveup {
+    background: transparent;
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+  .btn-giveup:hover:not(:disabled) { background: rgba(232,64,64,0.15); }
+  .btn-giveup:disabled { opacity: 0.35; }
+
+  .btn-hint {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .btn-hint.unlocked {
+    border-color: var(--gold);
+    color: var(--gold);
+    animation: hintGlow 1.5s ease-in-out 2;
+  }
+  @keyframes hintGlow {
+    0%,100% { box-shadow: none; }
+    50%      { box-shadow: 0 0 14px rgba(245,200,66,0.6); }
+  }
+  .btn-hint.unlocked:hover:not(:disabled) { background: rgba(245,200,66,0.12); }
+  .btn-hint.used   { border-color: var(--border); color: var(--border); opacity: 0.38; }
+  .btn-hint:disabled { cursor: not-allowed; }
+
+  .hint-lock { font-size: 0.85rem; display: block; line-height: 1; margin-top: 2px; }
+
+  /* Dropdown */
+  .dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    z-index: 100;
+    max-height: 260px;
+    overflow-y: auto;
+    display: none;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  }
+  .dropdown.open { display: block; }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:hover { background: var(--border); }
+  .dropdown-item img {
+    width: 36px; height: 36px;
+    object-fit: contain; image-rendering: pixelated;
+    border-radius: 4px; background: var(--surface);
+  }
+  .dropdown-item-name   { font-size: 1rem; color: var(--white); }
+  .dropdown-item-rarity { font-size: 0.78rem; margin-left: auto; font-style: italic; }
+
+  .rarity-common    { color: var(--common); }
+  .rarity-uncommon  { color: var(--uncommon); }
+  .rarity-rare      { color: var(--rare); }
+  .rarity-legendary { color: var(--legendary); }
+
+  .already-guessed {
+    color: var(--wrong); font-size: 0.85rem;
+    font-style: italic; text-align: center;
+    padding: 6px; display: none;
+  }
+  .already-guessed.show { display: block; }
+
+  /* Legend */
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 20px; padding: 12px 16px;
+    background: var(--surface); border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+  .legend-dot  { width: 14px; height: 14px; border-radius: 4px; border: 2px solid; flex-shrink: 0; }
+  .legend-dot.correct { background: rgba(78,201,78,0.25);  border-color: var(--correct); }
+  .legend-dot.wrong   { background: rgba(232,64,64,0.2);   border-color: var(--wrong);   }
+  .legend-dot.partial { background: rgba(245,200,66,0.2);  border-color: var(--partial); }
+
+  /* Guess grid */
+  .guess-header {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+    gap: 6px; margin-bottom: 4px;
+  }
+  .guess-header-cell {
+    text-align: center; font-size: 0.65rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px; padding: 0 4px;
+  }
+  .guess-header-cell:first-child { text-align: left; padding-left: 10px; }
+
+  .guess-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+    gap: 6px; margin-bottom: 6px;
+    animation: rowIn 0.3s ease;
+  }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-16px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .guess-cell {
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 8px; padding: 8px 6px;
+    text-align: center; font-size: 0.82rem;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 2px; min-height: 64px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .guess-cell.name-cell {
+    flex-direction: row; gap: 8px;
+    text-align: left; justify-content: flex-start; padding: 8px 10px;
+  }
+  .guess-cell img {
+    width: 30px; height: 30px;
+    object-fit: contain; image-rendering: pixelated;
+    border-radius: 3px; flex-shrink: 0;
+  }
+  .cell-label { font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1px; }
+  .cell-value { font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
+  .cell-name  { font-size: 0.8rem; font-weight: 600; }
+
+  .correct { background: rgba(78,201,78,0.25)  !important; border-color: var(--correct)  !important; }
+  .wrong   { background: rgba(232,64,64,0.2)   !important; border-color: var(--wrong)    !important; }
+  .partial { background: rgba(245,200,66,0.2)  !important; border-color: var(--partial)  !important; }
+
+  .arrow { font-size: 0.75rem; display: inline-block; margin-top: 2px; }
+
+  /* Fireworks */
+  .firework { position: fixed; pointer-events: none; z-index: 999; font-size: 2rem; animation: fw 1.2s ease forwards; }
+  @keyframes fw {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-100px) scale(1.6); }
+  }
+
+  /* ── Modal base ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.78);
+    z-index: 200;
+    backdrop-filter: blur(5px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    width: 100%; max-width: 740px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    animation: modalIn 0.35s cubic-bezier(.34,1.56,.64,1);
+    overflow: hidden;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.88) translateY(28px); }
+    to   { opacity: 1; transform: scale(1)    translateY(0); }
+  }
+
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 2px solid var(--border);
+    background: var(--surface2);
+  }
+  .modal-title {
+    font-family: 'Cinzel Decorative', serif; font-size: 1.1rem;
+    background: linear-gradient(135deg, var(--gold), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .modal-close {
+    background: none; border: none; color: var(--muted);
+    font-size: 1.5rem; cursor: pointer; padding: 0 4px;
+    line-height: 1; transition: color 0.2s;
+  }
+  .modal-close:hover { color: var(--white); }
+
+  /* ── Win popup ── */
+  .win-popup-body { padding: 28px 32px 32px; text-align: center; }
+
+  .win-popup-joker { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
+
+  .win-popup-frame {
+    width: 110px; height: 148px; border-radius: 12px;
+    border: 3px solid var(--correct);
+    background: linear-gradient(160deg, #1e1638 0%, #0d0a1a 100%);
+    box-shadow: 0 0 28px rgba(78,201,78,0.45);
+    display: flex; align-items: center; justify-content: center;
+    animation: popIn 0.5s cubic-bezier(.34,1.56,.64,1) 0.05s both;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.5) rotate(-8deg); opacity: 0; }
+    to   { transform: scale(1)   rotate(0deg);  opacity: 1; }
+  }
+  .win-popup-frame img {
+    width: 80px; height: 80px;
+    object-fit: contain; image-rendering: pixelated;
+  }
+
+  .win-popup-congrats {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.3rem, 4vw, 1.9rem);
+    background: linear-gradient(135deg, var(--gold), var(--correct));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 4px;
+  }
+
+  .win-popup-joker-name { font-size: 1.2rem; color: var(--white); font-weight: 600; }
+  .win-popup-rarity     { font-size: 0.9rem; font-style: italic; margin-top: 2px; }
+
+  /* Stats row */
+  .win-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin: 18px 0 16px;
+  }
+
+  .stat-box {
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 10px; padding: 14px 8px; text-align: center;
+    animation: statIn 0.4s ease both;
+  }
+  .stat-box:nth-child(1) { animation-delay: 0.12s; }
+  .stat-box:nth-child(2) { animation-delay: 0.22s; }
+  .stat-box:nth-child(3) { animation-delay: 0.32s; }
+  @keyframes statIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .stat-value { font-family: 'Cinzel Decorative', serif; font-size: 1.8rem; color: var(--gold); line-height: 1; margin-bottom: 6px; }
+  .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  .win-hint-note { font-size: 0.88rem; color: var(--muted); font-style: italic; margin-bottom: 20px; }
+  .win-hint-note span { color: var(--gold); }
+
+  .win-popup-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .win-popup-btn {
+    font-family: 'Cinzel Decorative', serif; font-size: 0.7rem;
+    padding: 12px 24px; border-radius: 10px; border: none;
+    cursor: pointer; letter-spacing: 1px;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .win-popup-btn:hover { opacity: 0.85; transform: scale(1.04); }
+  .win-popup-btn.primary   { background: linear-gradient(135deg, var(--correct), #38a838); color: #fff; }
+  .win-popup-btn.secondary { background: linear-gradient(135deg, var(--purple), var(--blue)); color: #fff; }
+
+  /* ── Browser modal ── */
+  .modal-filters {
+    display: flex; gap: 8px; padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; align-items: center;
+  }
+  .modal-search {
+    flex: 1; min-width: 140px;
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 8px; color: var(--white);
+    font-family: 'Crimson Pro', serif; font-size: 1rem;
+    padding: 8px 12px; outline: none; transition: border-color 0.2s;
+  }
+  .modal-search:focus { border-color: var(--gold); }
+  .modal-search::placeholder { color: var(--muted); }
+
+  .filter-btn {
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 8px; color: var(--muted);
+    font-family: 'Crimson Pro', serif; font-size: 0.85rem;
+    padding: 7px 14px; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .filter-btn:hover { border-color: var(--gold); color: var(--white); }
+  .filter-btn.active-all       { border-color: var(--gold);      color: var(--gold);      background: rgba(245,200,66,0.1); }
+  .filter-btn.active-common    { border-color: var(--common);    color: var(--common);    background: rgba(143,168,200,0.1); }
+  .filter-btn.active-uncommon  { border-color: var(--uncommon);  color: var(--uncommon);  background: rgba(91,224,91,0.1); }
+  .filter-btn.active-rare      { border-color: var(--rare);      color: var(--rare);      background: rgba(224,122,48,0.1); }
+  .filter-btn.active-legendary { border-color: var(--legendary); color: var(--legendary); background: rgba(223,96,223,0.1); }
+  .modal-count { font-size: 0.8rem; color: var(--muted); font-style: italic; padding: 0 4px; }
+
+  .modal-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px; padding: 16px 20px 24px;
+    max-height: 58vh; overflow-y: auto;
+  }
+
+  .joker-card {
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 10px; padding: 12px 8px 10px;
+    text-align: center; transition: border-color 0.2s, transform 0.15s, box-shadow 0.15s;
+  }
+  .joker-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+  .joker-card.rarity-common    { border-color: rgba(143,168,200,0.35); }
+  .joker-card.rarity-common:hover    { border-color: var(--common); }
+  .joker-card.rarity-uncommon  { border-color: rgba(91,224,91,0.3); }
+  .joker-card.rarity-uncommon:hover  { border-color: var(--uncommon); }
+  .joker-card.rarity-rare      { border-color: rgba(224,122,48,0.4); }
+  .joker-card.rarity-rare:hover      { border-color: var(--rare); }
+  .joker-card.rarity-legendary { border-color: rgba(223,96,223,0.4); box-shadow: 0 0 12px rgba(223,96,223,0.15); }
+  .joker-card.rarity-legendary:hover { border-color: var(--legendary); box-shadow: 0 0 20px rgba(223,96,223,0.4); }
+  .joker-card img { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; display: block; margin: 0 auto 8px; }
+  .joker-card-name { font-size: 0.78rem; font-weight: 600; color: var(--white); line-height: 1.25; margin-bottom: 3px; }
+  .joker-card-meta { font-size: 0.67rem; color: var(--muted); font-style: italic; }
+  .joker-card-num  { font-size: 0.62rem; color: var(--border); margin-top: 2px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">Balatrodle <span class="badge">UNLIMITED</span></div>
+    <div class="subtitle">Guess the Balatro Joker — play as many times as you want!</div>
+    <button class="browse-btn" onclick="openBrowser()">🃏 Browse All 150 Jokers</button>
+  </header>
+
+  <div class="target-section">
+    <div class="joker-frame" id="targetFrame">
+      <span class="question-mark" id="questionMark">?</span>
+      <img id="targetImg" src="" alt="" style="display:none">
+    </div>
+    <div class="guess-count">Guesses: <span id="guessCount">0</span></div>
+    <div class="hint-display" id="hintDisplay"></div>
+  </div>
+
+  <div class="giveup-banner" id="giveupBanner">
+    <h2>😔 Better luck next time!</h2>
+    <p id="giveupMessage"></p>
+  </div>
+
+  <div class="search-section">
+    <div class="search-wrap">
+      <input class="search-input" id="searchInput" type="text" placeholder="Search for a joker..." autocomplete="off">
+      <button class="btn btn-hint" id="hintBtn" onclick="useHint()" disabled title="Unlocks after 5 guesses">
+        💡 HINT
+        <span class="hint-lock" id="hintLock">🔒</span>
+      </button>
+      <button class="btn btn-giveup" id="giveUpBtn" onclick="giveUp()">GIVE UP</button>
+      <button class="btn btn-new" onclick="newGame()">NEW GAME</button>
+    </div>
+    <div class="dropdown" id="dropdown"></div>
+    <div class="already-guessed" id="alreadyGuessed">Already guessed this joker!</div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot correct"></div> Correct</div>
+    <div class="legend-item"><div class="legend-dot partial"></div> Close / Higher / Lower</div>
+    <div class="legend-item"><div class="legend-dot wrong"></div> Wrong</div>
+  </div>
+
+  <div class="guesses-section">
+    <div class="guess-header">
+      <div class="guess-header-cell">Joker</div>
+      <div class="guess-header-cell">Rarity</div>
+      <div class="guess-header-cell">Type</div>
+      <div class="guess-header-cell">Cost</div>
+      <div class="guess-header-cell">#</div>
+    </div>
+    <div id="guessRows"></div>
+  </div>
+
+</div>
+
+<!-- ═══ WIN POPUP ═══ -->
+<div class="modal-overlay" id="winOverlay" onclick="handleWinOverlayClick(event)">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <span class="modal-title">🎉 Round Complete!</span>
+      <button class="modal-close" onclick="closeWinPopup()">✕</button>
+    </div>
+    <div class="win-popup-body">
+      <div class="win-popup-joker">
+        <div class="win-popup-frame">
+          <img id="winPopupImg" src="" alt="">
+        </div>
+        <div class="win-popup-congrats">Congratulations!</div>
+        <div class="win-popup-joker-name" id="winPopupName"></div>
+        <div class="win-popup-rarity"     id="winPopupRarity"></div>
+      </div>
+
+      <div class="win-stats">
+        <div class="stat-box">
+          <div class="stat-value" id="statGuesses">0</div>
+          <div class="stat-label">Guesses</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="statHint">No</div>
+          <div class="stat-label">Hint Used</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="statRarity">—</div>
+          <div class="stat-label">Rarity</div>
+        </div>
+      </div>
+
+      <div class="win-hint-note" id="winHintNote"></div>
+
+      <div class="win-popup-actions">
+        <button class="win-popup-btn primary"   onclick="closeWinPopupAndNew()">▶ Play Again</button>
+        <button class="win-popup-btn secondary" onclick="closeWinPopup()">View Board</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ JOKER BROWSER ═══ -->
+<div class="modal-overlay" id="browserOverlay" onclick="handleBrowserOverlayClick(event)">
+  <div class="modal" style="display:flex;flex-direction:column;max-height:92vh;">
+    <div class="modal-header">
+      <span class="modal-title">🃏 All 150 Jokers</span>
+      <button class="modal-close" onclick="closeBrowser()">✕</button>
+    </div>
+    <div class="modal-filters">
+      <input class="modal-search" id="modalSearch" type="text" placeholder="Search jokers..." oninput="renderBrowser()">
+      <button class="filter-btn active-all" id="filter-all"       onclick="setFilter('all')">All</button>
+      <button class="filter-btn"            id="filter-common"    onclick="setFilter('common')">Common</button>
+      <button class="filter-btn"            id="filter-uncommon"  onclick="setFilter('uncommon')">Uncommon</button>
+      <button class="filter-btn"            id="filter-rare"      onclick="setFilter('rare')">Rare</button>
+      <button class="filter-btn"            id="filter-legendary" onclick="setFilter('legendary')">Legendary</button>
+      <span class="modal-count" id="modalCount"></span>
+    </div>
+    <div class="modal-grid" id="modalGrid"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// ALL 150 JOKERS
+// ═══════════════════════════════════════════
+const JOKERS = [
+  {id:1,name:"Joker",rarity:"Common",type:"Additive Mult",cost:2},
+  {id:2,name:"Greedy Joker",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:3,name:"Lusty Joker",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:4,name:"Wrathful Joker",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:5,name:"Gluttonous Joker",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:6,name:"Jolly Joker",rarity:"Common",type:"Additive Mult",cost:3},
+  {id:7,name:"Zany Joker",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:8,name:"Mad Joker",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:9,name:"Crazy Joker",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:10,name:"Droll Joker",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:11,name:"Sly Joker",rarity:"Common",type:"Chips",cost:3},
+  {id:12,name:"Wily Joker",rarity:"Common",type:"Chips",cost:4},
+  {id:13,name:"Clever Joker",rarity:"Common",type:"Chips",cost:4},
+  {id:14,name:"Devious Joker",rarity:"Common",type:"Chips",cost:4},
+  {id:15,name:"Crafty Joker",rarity:"Common",type:"Chips",cost:4},
+  {id:16,name:"Half Joker",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:17,name:"Joker Stencil",rarity:"Uncommon",type:"Multiplicative Mult",cost:8},
+  {id:18,name:"Four Fingers",rarity:"Uncommon",type:"Effect",cost:7},
+  {id:19,name:"Mime",rarity:"Uncommon",type:"Retrigger",cost:5},
+  {id:20,name:"Credit Card",rarity:"Common",type:"Economy",cost:1},
+  {id:21,name:"Ceremonial Dagger",rarity:"Uncommon",type:"Additive Mult",cost:6},
+  {id:22,name:"Banner",rarity:"Common",type:"Chips",cost:5},
+  {id:23,name:"Mystic Summit",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:24,name:"Marble Joker",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:25,name:"Loyalty Card",rarity:"Uncommon",type:"Multiplicative Mult",cost:5},
+  {id:26,name:"8 Ball",rarity:"Common",type:"Effect",cost:5},
+  {id:27,name:"Misprint",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:28,name:"Dusk",rarity:"Uncommon",type:"Retrigger",cost:5},
+  {id:29,name:"Raised Fist",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:30,name:"Chaos the Clown",rarity:"Common",type:"Effect",cost:4},
+  {id:31,name:"Fibonacci",rarity:"Uncommon",type:"Additive Mult",cost:8},
+  {id:32,name:"Steel Joker",rarity:"Uncommon",type:"Multiplicative Mult",cost:7},
+  {id:33,name:"Scary Face",rarity:"Common",type:"Chips",cost:4},
+  {id:34,name:"Abstract Joker",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:35,name:"Delayed Gratification",rarity:"Common",type:"Economy",cost:4},
+  {id:36,name:"Hack",rarity:"Uncommon",type:"Retrigger",cost:6},
+  {id:37,name:"Pareidolia",rarity:"Uncommon",type:"Effect",cost:5},
+  {id:38,name:"Gros Michel",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:39,name:"Even Steven",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:40,name:"Odd Todd",rarity:"Common",type:"Chips",cost:4},
+  {id:41,name:"Scholar",rarity:"Common",type:"Chips & Mult",cost:4},
+  {id:42,name:"Business Card",rarity:"Common",type:"Economy",cost:4},
+  {id:43,name:"Supernova",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:44,name:"Ride the Bus",rarity:"Common",type:"Additive Mult",cost:6},
+  {id:45,name:"Space Joker",rarity:"Uncommon",type:"Effect",cost:5},
+  {id:46,name:"Egg",rarity:"Common",type:"Economy",cost:4},
+  {id:47,name:"Burglar",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:48,name:"Blackboard",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:49,name:"Runner",rarity:"Common",type:"Chips",cost:5},
+  {id:50,name:"Ice Cream",rarity:"Common",type:"Chips",cost:5},
+  {id:51,name:"DNA",rarity:"Rare",type:"Effect",cost:8},
+  {id:52,name:"Splash",rarity:"Common",type:"Effect",cost:3},
+  {id:53,name:"Blue Joker",rarity:"Common",type:"Chips",cost:5},
+  {id:54,name:"Sixth Sense",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:55,name:"Constellation",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:56,name:"Hiker",rarity:"Uncommon",type:"Chips",cost:5},
+  {id:57,name:"Faceless Joker",rarity:"Common",type:"Economy",cost:4},
+  {id:58,name:"Green Joker",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:59,name:"Superposition",rarity:"Common",type:"Effect",cost:4},
+  {id:60,name:"To Do List",rarity:"Common",type:"Economy",cost:4},
+  {id:61,name:"Cavendish",rarity:"Common",type:"Multiplicative Mult",cost:4},
+  {id:62,name:"Card Sharp",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:63,name:"Red Card",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:64,name:"Madness",rarity:"Uncommon",type:"Multiplicative Mult",cost:7},
+  {id:65,name:"Square Joker",rarity:"Common",type:"Chips",cost:4},
+  {id:66,name:"Séance",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:67,name:"Riff-Raff",rarity:"Common",type:"Effect",cost:6},
+  {id:68,name:"Vampire",rarity:"Uncommon",type:"Multiplicative Mult",cost:7},
+  {id:69,name:"Shortcut",rarity:"Uncommon",type:"Effect",cost:7},
+  {id:70,name:"Hologram",rarity:"Uncommon",type:"Multiplicative Mult",cost:7},
+  {id:71,name:"Vagabond",rarity:"Rare",type:"Effect",cost:8},
+  {id:72,name:"Baron",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:73,name:"Cloud 9",rarity:"Uncommon",type:"Economy",cost:7},
+  {id:74,name:"Rocket",rarity:"Uncommon",type:"Economy",cost:6},
+  {id:75,name:"Obelisk",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:76,name:"Midas Mask",rarity:"Uncommon",type:"Effect",cost:7},
+  {id:77,name:"Luchador",rarity:"Uncommon",type:"Effect",cost:5},
+  {id:78,name:"Photograph",rarity:"Common",type:"Multiplicative Mult",cost:5},
+  {id:79,name:"Gift Card",rarity:"Uncommon",type:"Economy",cost:6},
+  {id:80,name:"Turtle Bean",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:81,name:"Erosion",rarity:"Uncommon",type:"Additive Mult",cost:6},
+  {id:82,name:"Reserved Parking",rarity:"Common",type:"Economy",cost:6},
+  {id:83,name:"Mail-In Rebate",rarity:"Common",type:"Economy",cost:4},
+  {id:84,name:"To the Moon",rarity:"Uncommon",type:"Economy",cost:5},
+  {id:85,name:"Hallucination",rarity:"Common",type:"Effect",cost:4},
+  {id:86,name:"Fortune Teller",rarity:"Common",type:"Additive Mult",cost:6},
+  {id:87,name:"Juggler",rarity:"Common",type:"Effect",cost:4},
+  {id:88,name:"Drunkard",rarity:"Common",type:"Effect",cost:4},
+  {id:89,name:"Stone Joker",rarity:"Uncommon",type:"Chips",cost:6},
+  {id:90,name:"Golden Joker",rarity:"Common",type:"Economy",cost:6},
+  {id:91,name:"Lucky Cat",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:92,name:"Baseball Card",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:93,name:"Bull",rarity:"Uncommon",type:"Chips",cost:6},
+  {id:94,name:"Diet Cola",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:95,name:"Trading Card",rarity:"Uncommon",type:"Economy",cost:6},
+  {id:96,name:"Flash Card",rarity:"Uncommon",type:"Additive Mult",cost:5},
+  {id:97,name:"Popcorn",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:98,name:"Spare Trousers",rarity:"Uncommon",type:"Additive Mult",cost:6},
+  {id:99,name:"Ancient Joker",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:100,name:"Ramen",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:101,name:"Walkie Talkie",rarity:"Common",type:"Chips & Mult",cost:4},
+  {id:102,name:"Seltzer",rarity:"Uncommon",type:"Retrigger",cost:6},
+  {id:103,name:"Castle",rarity:"Uncommon",type:"Chips",cost:6},
+  {id:104,name:"Smiley Face",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:105,name:"Campfire",rarity:"Rare",type:"Multiplicative Mult",cost:9},
+  {id:106,name:"Golden Ticket",rarity:"Common",type:"Economy",cost:5},
+  {id:107,name:"Mr. Bones",rarity:"Uncommon",type:"Effect",cost:5},
+  {id:108,name:"Acrobat",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:109,name:"Sock and Buskin",rarity:"Uncommon",type:"Retrigger",cost:6},
+  {id:110,name:"Swashbuckler",rarity:"Common",type:"Additive Mult",cost:4},
+  {id:111,name:"Troubadour",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:112,name:"Certificate",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:113,name:"Smeared Joker",rarity:"Uncommon",type:"Effect",cost:7},
+  {id:114,name:"Throwback",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:115,name:"Hanging Chad",rarity:"Common",type:"Retrigger",cost:4},
+  {id:116,name:"Rough Gem",rarity:"Uncommon",type:"Economy",cost:7},
+  {id:117,name:"Bloodstone",rarity:"Uncommon",type:"Multiplicative Mult",cost:7},
+  {id:118,name:"Arrowhead",rarity:"Uncommon",type:"Chips",cost:7},
+  {id:119,name:"Onyx Agate",rarity:"Uncommon",type:"Additive Mult",cost:7},
+  {id:120,name:"Glass Joker",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:121,name:"Showman",rarity:"Uncommon",type:"Effect",cost:5},
+  {id:122,name:"Flower Pot",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:123,name:"Blueprint",rarity:"Rare",type:"Effect",cost:10},
+  {id:124,name:"Wee Joker",rarity:"Rare",type:"Chips",cost:8},
+  {id:125,name:"Merry Andy",rarity:"Uncommon",type:"Effect",cost:7},
+  {id:126,name:"Oops! All 6s",rarity:"Uncommon",type:"Effect",cost:4},
+  {id:127,name:"The Idol",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:128,name:"Seeing Double",rarity:"Uncommon",type:"Multiplicative Mult",cost:6},
+  {id:129,name:"Matador",rarity:"Uncommon",type:"Economy",cost:7},
+  {id:130,name:"Hit the Road",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:131,name:"The Duo",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:132,name:"The Trio",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:133,name:"The Family",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:134,name:"The Order",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:135,name:"The Tribe",rarity:"Rare",type:"Multiplicative Mult",cost:8},
+  {id:136,name:"Stuntman",rarity:"Rare",type:"Chips",cost:8},
+  {id:137,name:"Invisible Joker",rarity:"Rare",type:"Effect",cost:8},
+  {id:138,name:"Brainstorm",rarity:"Rare",type:"Effect",cost:10},
+  {id:139,name:"Satellite",rarity:"Uncommon",type:"Economy",cost:6},
+  {id:140,name:"Shoot the Moon",rarity:"Common",type:"Additive Mult",cost:5},
+  {id:141,name:"Driver's License",rarity:"Rare",type:"Multiplicative Mult",cost:7},
+  {id:142,name:"Cartomancer",rarity:"Uncommon",type:"Effect",cost:6},
+  {id:143,name:"Astronomer",rarity:"Uncommon",type:"Effect",cost:8},
+  {id:144,name:"Burnt Joker",rarity:"Uncommon",type:"Effect",cost:8},
+  {id:145,name:"Bootstraps",rarity:"Uncommon",type:"Additive Mult",cost:7},
+  {id:146,name:"Canio",rarity:"Legendary",type:"Multiplicative Mult",cost:20},
+  {id:147,name:"Triboulet",rarity:"Legendary",type:"Multiplicative Mult",cost:20},
+  {id:148,name:"Yorick",rarity:"Legendary",type:"Multiplicative Mult",cost:20},
+  {id:149,name:"Chicot",rarity:"Legendary",type:"Effect",cost:20},
+  {id:150,name:"Perkeo",rarity:"Legendary",type:"Effect",cost:20},
+];
+
+function getImgUrl(name) {
+  const ov = {
+    "8 Ball":"8_Ball","Séance":"S%C3%A9ance","Oops! All 6s":"Oops!_All_6s",
+    "The Idol":"The_Idol","The Duo":"The_Duo","The Trio":"The_Trio",
+    "The Family":"The_Family","The Order":"The_Order","The Tribe":"The_Tribe",
+    "Mr. Bones":"Mr._Bones","Chaos the Clown":"Chaos_the_Clown",
+    "To Do List":"To_Do_List","Driver's License":"Driver%27s_License",
+    "Mail-In Rebate":"Mail-In_Rebate","Hit the Road":"Hit_the_Road",
+  };
+  const key = ov[name] || name.replace(/ /g,'_');
+  return `https://balatrowiki.org/images/thumb/${key}.png/71px-${key}.png`;
+}
+
+// ═══════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════
+let targetJoker     = null;
+let guesses         = [];
+let gameOver        = false;
+let hintUsed        = false;
+let hintUnlocked    = false;
+let revealedLetters = [];
+
+// ── New Game ──
+function newGame() {
+  targetJoker      = JOKERS[Math.floor(Math.random() * JOKERS.length)];
+  guesses          = [];
+  gameOver         = false;
+  hintUsed         = false;
+  hintUnlocked     = false;
+  revealedLetters  = [];
+
+  document.getElementById('guessRows').innerHTML  = '';
+  document.getElementById('guessCount').textContent = '0';
+  document.getElementById('giveupBanner').classList.remove('show');
+  document.getElementById('hintDisplay').innerHTML = '';
+
+  const si = document.getElementById('searchInput');
+  si.value = ''; si.disabled = false;
+
+  const gu = document.getElementById('giveUpBtn');
+  gu.disabled = false; gu.style.opacity = '1';
+
+  // Reset hint button
+  const hb = document.getElementById('hintBtn');
+  hb.disabled  = true;
+  hb.className = 'btn btn-hint';
+  document.getElementById('hintLock').textContent = '🔒';
+  hb.title = 'Unlocks after 5 guesses';
+
+  // Reset target frame
+  document.getElementById('targetFrame').className = 'joker-frame';
+  document.getElementById('questionMark').style.display = '';
+  const tImg = document.getElementById('targetImg');
+  tImg.style.display = 'none'; tImg.src = '';
+}
+
+// ── Hint button state ──
+function updateHintBtn() {
+  const hb = document.getElementById('hintBtn');
+  if (hintUsed) {
+    hb.disabled  = true;
+    hb.className = 'btn btn-hint used';
+    document.getElementById('hintLock').textContent = '✓';
+    hb.title = 'Hint already used this round';
+  } else if (hintUnlocked) {
+    hb.disabled  = false;
+    hb.className = 'btn btn-hint unlocked';
+    document.getElementById('hintLock').textContent = '🔓';
+    hb.title = 'Reveal a random letter!';
+  }
+}
+
+// ── Use Hint ──
+function useHint() {
+  if (!hintUnlocked || hintUsed || gameOver) return;
+  hintUsed = true;
+  updateHintBtn();
+
+  const name = targetJoker.name;
+  const eligible = [];
+  for (let i = 0; i < name.length; i++) {
+    if (/[a-zA-Z0-9]/.test(name[i]) && !revealedLetters.includes(i)) eligible.push(i);
+  }
+  if (!eligible.length) return;
+  revealedLetters.push(eligible[Math.floor(Math.random() * eligible.length)]);
+  renderHintDisplay();
+}
+
+function renderHintDisplay() {
+  const name = targetJoker.name;
+  let out = '';
+  for (let i = 0; i < name.length; i++) {
+    if (name[i] === ' ') {
+      out += '<span style="display:inline-block;width:14px"></span>';
+    } else if (revealedLetters.includes(i)) {
+      out += `<span style="color:var(--gold);text-decoration:underline;font-weight:700">${name[i].toUpperCase()}</span>`;
+    } else {
+      out += '<span style="color:var(--border)">_</span>';
+    }
+  }
+  document.getElementById('hintDisplay').innerHTML = out;
+}
+
+// ── Give Up ──
+function giveUp() {
+  if (gameOver) return;
+  gameOver = true;
+  document.getElementById('searchInput').disabled = true;
+  const gu = document.getElementById('giveUpBtn');
+  gu.disabled = true; gu.style.opacity = '0.35';
+  const hb = document.getElementById('hintBtn');
+  hb.disabled = true;
+
+  document.getElementById('targetFrame').className = 'joker-frame revealed-lose';
+  document.getElementById('questionMark').style.display = 'none';
+  const tImg = document.getElementById('targetImg');
+  tImg.src = getImgUrl(targetJoker.name); tImg.style.display = '';
+
+  // Reveal full name
+  revealedLetters = [...Array(targetJoker.name.length).keys()];
+  renderHintDisplay();
+
+  const banner = document.getElementById('giveupBanner');
+  banner.classList.add('show');
+  document.getElementById('giveupMessage').textContent =
+    `The answer was ${targetJoker.name} (#${targetJoker.id}, ${targetJoker.rarity}). Hit New Game to try again!`;
+}
+
+// ═══════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════
+const searchInput = document.getElementById('searchInput');
+const dropdown    = document.getElementById('dropdown');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) { dropdown.classList.remove('open'); return; }
+  const matches = JOKERS.filter(j => j.name.toLowerCase().includes(q)).slice(0, 12);
+  if (!matches.length) { dropdown.classList.remove('open'); return; }
+  dropdown.innerHTML = matches.map(j => `
+    <div class="dropdown-item" onclick="makeGuess(${j.id})">
+      <img src="${getImgUrl(j.name)}" alt="${j.name}" onerror="this.style.opacity=0.3">
+      <span class="dropdown-item-name">${j.name}</span>
+      <span class="dropdown-item-rarity rarity-${j.rarity.toLowerCase()}">${j.rarity}</span>
+    </div>
+  `).join('');
+  dropdown.classList.add('open');
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-section')) dropdown.classList.remove('open');
+});
+
+// ═══════════════════════════════════════════
+// GUESS LOGIC
+// ═══════════════════════════════════════════
+const cmpRarity = (g,t) => g===t ? 'correct' : 'wrong';
+const cmpCost   = (g,t) => g===t ? 'correct' : Math.abs(g-t)<=2  ? 'partial' : 'wrong';
+const cmpNum    = (g,t) => g===t ? 'correct' : Math.abs(g-t)<=10 ? 'partial' : 'wrong';
+function cmpType(g,t) {
+  if (g===t) return 'correct';
+  const gw=g.toLowerCase().split(/[\s&]+/), tw=t.toLowerCase().split(/[\s&]+/);
+  return gw.some(w=>tw.includes(w)&&w.length>2) ? 'partial' : 'wrong';
+}
+const arrowChar = (g,t) => g<t ? '▲' : g>t ? '▼' : '';
+
+function makeGuess(jokerID) {
+  if (gameOver) return;
+  dropdown.classList.remove('open');
+  searchInput.value = '';
+
+  const alreadyEl = document.getElementById('alreadyGuessed');
+  if (guesses.find(g => g.id === jokerID)) {
+    alreadyEl.classList.add('show');
+    setTimeout(() => alreadyEl.classList.remove('show'), 2000);
+    return;
+  }
+  alreadyEl.classList.remove('show');
+
+  const guess = JOKERS.find(j => j.id === jokerID);
+  if (!guess) return;
+  guesses.push(guess);
+
+  const cnt = guesses.length;
+  document.getElementById('guessCount').textContent = cnt;
+
+  // Unlock hint at 5 guesses
+  if (cnt >= 5 && !hintUsed) { hintUnlocked = true; updateHintBtn(); }
+
+  const rR = cmpRarity(guess.rarity, targetJoker.rarity);
+  const tR = cmpType(guess.type,     targetJoker.type);
+  const cR = cmpCost(guess.cost,     targetJoker.cost);
+  const nR = cmpNum(guess.id,        targetJoker.id);
+
+  const row = document.createElement('div');
+  row.className = 'guess-row';
+  row.innerHTML = `
+    <div class="guess-cell name-cell">
+      <img src="${getImgUrl(guess.name)}" alt="${guess.name}" onerror="this.style.opacity=0.2">
+      <span class="cell-name">${guess.name}</span>
+    </div>
+    <div class="guess-cell ${rR}">
+      <div class="cell-label">Rarity</div>
+      <div class="cell-value rarity-${guess.rarity.toLowerCase()}">${guess.rarity}</div>
+    </div>
+    <div class="guess-cell ${tR}">
+      <div class="cell-label">Type</div>
+      <div class="cell-value" style="font-size:0.72rem">${guess.type}</div>
+    </div>
+    <div class="guess-cell ${cR}">
+      <div class="cell-label">Cost</div>
+      <div class="cell-value">$${guess.cost}<span class="arrow">${cR!=='correct'?arrowChar(guess.cost,targetJoker.cost):''}</span></div>
+    </div>
+    <div class="guess-cell ${nR}">
+      <div class="cell-label">#</div>
+      <div class="cell-value">${guess.id}<span class="arrow">${nR!=='correct'?arrowChar(guess.id,targetJoker.id):''}</span></div>
+    </div>
+  `;
+  const container = document.getElementById('guessRows');
+  container.insertBefore(row, container.firstChild);
+
+  // ── WIN ──
+  if (guess.id === targetJoker.id) {
+    gameOver = true;
+    document.getElementById('searchInput').disabled = true;
+    const gu = document.getElementById('giveUpBtn');
+    gu.disabled = true; gu.style.opacity = '0.35';
+    document.getElementById('hintBtn').disabled = true;
+
+    document.getElementById('targetFrame').className = 'joker-frame revealed-win';
+    document.getElementById('questionMark').style.display = 'none';
+    const tImg = document.getElementById('targetImg');
+    tImg.src = getImgUrl(targetJoker.name); tImg.style.display = '';
+
+    // Reveal full name in hint display
+    revealedLetters = [...Array(targetJoker.name.length).keys()];
+    renderHintDisplay();
+
+    // Fireworks
+    const emojis = ['🃏','✨','🎉','⭐','🌟','💫','🎊','🔥'];
+    for (let i = 0; i < 18; i++) {
+      setTimeout(() => {
+        const fw = document.createElement('div');
+        fw.className = 'firework';
+        fw.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        fw.style.left = (5 + Math.random() * 90) + 'vw';
+        fw.style.top  = (10 + Math.random() * 65) + 'vh';
+        document.body.appendChild(fw);
+        setTimeout(() => fw.remove(), 1200);
+      }, i * 90);
+    }
+
+    // Open win popup after a beat
+    setTimeout(openWinPopup, 700);
+  }
+}
+
+// ═══════════════════════════════════════════
+// WIN POPUP
+// ═══════════════════════════════════════════
+function openWinPopup() {
+  document.getElementById('winPopupImg').src    = getImgUrl(targetJoker.name);
+  document.getElementById('winPopupName').textContent = targetJoker.name;
+
+  const rarityEl = document.getElementById('winPopupRarity');
+  rarityEl.textContent  = targetJoker.rarity;
+  rarityEl.className    = `win-popup-rarity rarity-${targetJoker.rarity.toLowerCase()}`;
+
+  document.getElementById('statGuesses').textContent = guesses.length;
+  document.getElementById('statHint').textContent    = hintUsed ? 'Yes' : 'No';
+
+  const srEl = document.getElementById('statRarity');
+  srEl.textContent = targetJoker.rarity;
+  srEl.className   = `stat-value rarity-${targetJoker.rarity.toLowerCase()}`;
+
+  // Flavour note
+  const note = document.getElementById('winHintNote');
+  if (guesses.length === 1) {
+    note.innerHTML = '⚡ Unbelievable — you guessed it on the <span>very first try!</span>';
+  } else if (hintUsed) {
+    note.innerHTML = `You used the hint and took <span>${guesses.length} guesses</span>. Keep practising!`;
+  } else if (guesses.length <= 3) {
+    note.innerHTML = `Only <span>${guesses.length} guesses</span> and no hint — seriously impressive!`;
+  } else if (hintUnlocked && !hintUsed) {
+    note.innerHTML = `Got it in <span>${guesses.length} guesses</span> without even touching the hint. Nice!`;
+  } else {
+    note.innerHTML = `You got it in <span>${guesses.length} guesses</span>. Well played!`;
+  }
+
+  document.getElementById('winOverlay').classList.add('open');
+}
+
+function closeWinPopup() {
+  document.getElementById('winOverlay').classList.remove('open');
+}
+
+function closeWinPopupAndNew() {
+  closeWinPopup();
+  newGame();
+}
+
+function handleWinOverlayClick(e) {
+  if (e.target === document.getElementById('winOverlay')) closeWinPopup();
+}
+
+// ═══════════════════════════════════════════
+// JOKER BROWSER
+// ═══════════════════════════════════════════
+let browserFilter = 'all';
+
+function openBrowser() {
+  document.getElementById('browserOverlay').classList.add('open');
+  document.getElementById('modalSearch').value = '';
+  renderBrowser();
+  setTimeout(() => document.getElementById('modalSearch').focus(), 100);
+}
+
+function closeBrowser() {
+  document.getElementById('browserOverlay').classList.remove('open');
+}
+
+function handleBrowserOverlayClick(e) {
+  if (e.target === document.getElementById('browserOverlay')) closeBrowser();
+}
+
+function setFilter(rarity) {
+  browserFilter = rarity;
+  ['all','common','uncommon','rare','legendary'].forEach(r => {
+    document.getElementById('filter-'+r).className = 'filter-btn' + (r===rarity ? ' active-'+r : '');
+  });
+  renderBrowser();
+}
+
+function renderBrowser() {
+  const q = (document.getElementById('modalSearch').value || '').toLowerCase().trim();
+  let list = JOKERS;
+  if (browserFilter !== 'all') list = list.filter(j => j.rarity.toLowerCase() === browserFilter);
+  if (q) list = list.filter(j => j.name.toLowerCase().includes(q) || j.type.toLowerCase().includes(q));
+
+  document.getElementById('modalCount').textContent = `${list.length} joker${list.length!==1?'s':''}`;
+  document.getElementById('modalGrid').innerHTML = list.map(j => `
+    <div class="joker-card rarity-${j.rarity.toLowerCase()}">
+      <img src="${getImgUrl(j.name)}" alt="${j.name}" onerror="this.style.opacity=0.15">
+      <div class="joker-card-name">${j.name}</div>
+      <div class="joker-card-meta rarity-${j.rarity.toLowerCase()}">${j.rarity}</div>
+      <div class="joker-card-meta">${j.type}</div>
+      <div class="joker-card-meta">$${j.cost}</div>
+      <div class="joker-card-num">#${j.id}</div>
+    </div>
+  `).join('');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeBrowser(); closeWinPopup(); }
+});
+
+// ── Init ──
+newGame();
+</script>
+</body>
+</html>
